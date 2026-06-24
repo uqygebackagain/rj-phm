@@ -1,0 +1,128 @@
+# rj_phm 数据源定义
+# ==================
+
+project: "rj_phm — 燃机PHM研究（独立分支）"
+
+# 数据来源：NJRJ 项目处理好的 parquet 文件
+references:
+  njrj:
+    path: "E:\\NJRJ"
+    description: "南京燃机PHM参考项目，parquet数据通过 junction 引入"
+
+# 机组定义
+units:
+  unit_2:
+    name: "2号燃气轮发电机组（金陵燃机#2）"
+    model: "GE 9FA"
+    rated_power: 250  # MW
+
+# 已处理 Parquet 数据
+processed_data:
+  base_path: "data/processed/unit_2"
+  type: "junction"
+  source: "E:\\NJRJ\\data\\processed\\unit_2"
+  description: "NJRJ 项目按月合并的传感器 parquet 文件"
+
+  available_periods:
+    - year: 2025
+      months: [01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12]
+      file: "sensors.parquet"
+      status: "complete"
+    - year: 2026
+      months: [04, 05]
+      file: "sensors.parquet"
+      status: "partial"
+
+  format:
+    type: "parquet"
+    layout: "wide"  # 宽表：每列一个传感器点名，每行一个时间戳
+    sampling_rate: "2秒（0.5 Hz）"
+    total_columns: 245  # 244个传感器 + 1个时间索引（实际列数）
+
+  # 传感器详细分类及命名规则（共244测点）
+  sensor_categories:
+    combustion_pulse:
+      count: 180
+      description: "18燃烧筒压力脉动幅值和频率"
+      pattern: "RJDCS.G2_A_96KP{筒号:02d}_{参数}"
+      combustors: ["01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18"]
+      bands:
+        - name: "A1"  # 低频脉动 ~75 Hz
+        - name: "A2"  # 中频脉动 ~151 Hz
+        - name: "A3"  # 高频脉动 ~251 Hz
+        - name: "A4"  # 整体容积脉动 ~25 Hz
+        - name: "A6"  # 高频尖啸 ~3000 Hz
+        - name: "F1"
+        - name: "F2"
+        - name: "F3"
+        - name: "F4"
+        - name: "F6"
+      examples:
+        - "RJDCS.G2_A_96KP01_A1"
+        - "RJDCS.G2_A_96KP12_A6"
+
+    exhaust_thermocouple:
+      count: 31
+      description: "透平排气截面周向热电偶温度"
+      pattern: "RJDCS.G2_TTXD1_{序号}"
+      range: "1 ~ 31"
+      examples:
+        - "RJDCS.G2_TTXD1_1"
+        - "RJDCS.G2_TTXD1_17"
+
+    core_parameters:
+      count: 16
+      description: "机组关键运行参数（功率、转速、温度、压力、阀门等）"
+      pattern: "RJDCS.G2_{缩写}"
+      points:
+        - {name: "RJDCS.G2_DWATT", desc: "发电机输出功率", unit: "MW"}
+        - {name: "RJDCS.G2_TNH_v", desc: "燃机转速", unit: "rpm"}
+        - {name: "RJDCS.G2_CPD",   desc: "压气机出口压力", unit: "kPa"}
+        - {name: "RJDCS.G2_CTD",   desc: "压气机出口温度", unit: "℃"}
+        - {name: "RJDCS.G2_CTIM",  desc: "压气机进口温度", unit: "℃"}
+        - {name: "RJDCS.G2_CSGV",  desc: "IGV导叶开度", unit: "°"}
+        - {name: "RJDCS.G2_FQG",   desc: "燃料流量", unit: "kg/s"}
+        - {name: "RJDCS.G2_FTG",   desc: "燃料温度", unit: "℃"}
+        - {name: "RJDCS.G2_FSG1",  desc: "D5燃料阀开度", unit: "%"}
+        - {name: "RJDCS.G2_FSG2",  desc: "PM1燃料阀开度", unit: "%"}
+        - {name: "RJDCS.G2_FSG3",  desc: "PM4燃料阀开度", unit: "%"}
+        - {name: "RJDCS.G2_AFQ",   desc: "空气流量", unit: "kg/s"}
+        - {name: "RJDCS.G2_AFPAP", desc: "燃料压力", unit: "kPa"}
+        - {name: "RJDCS.G2_RHUM",  desc: "相对湿度", unit: "%"}
+        - {name: "RJDCS.G2_ATID10",desc: "辅助温度参数", unit: "℃"}
+        - {name: "RJDCS.G2_CQBH",  desc: "燃烧室相关参数", unit: "-"}
+
+    exhaust_temp_indices:
+      count: 10
+      description: "排气温度统计值和控制参考值"
+      pattern: "RJDCS.G2_{缩写}"
+      points:
+        - {name: "RJDCS.G2_TTXM",    desc: "透平排气平均温度", unit: "℃"}
+        - {name: "RJDCS.G2_TTRF1",   desc: "燃烧参考温度", unit: "℃"}
+        - {name: "RJDCS.G2_TTRX",    desc: "燃烧控制温度", unit: "℃"}
+        - {name: "RJDCS.G2_TTXD2",   desc: "排气温度2", unit: "℃"}
+        - {name: "RJDCS.G2_TTXD_29", desc: "补充排气温度29", unit: "℃"}
+        - {name: "RJDCS.G2_TTXD_30", desc: "补充排气温度30", unit: "℃"}
+        - {name: "RJDCS.G2_TTXD_31", desc: "补充排气温度31", unit: "℃"}
+        - {name: "RJDCS.G2_TTKOT1",  desc: "关键温度点1", unit: "℃"}
+        - {name: "RJDCS.G2_TTKOT2",  desc: "关键温度点2", unit: "℃"}
+        - {name: "RJDCS.G2_TTKOT3",  desc: "关键温度点3", unit: "℃"}
+
+    temperature_spread:
+      count: 5
+      description: "排气温度不均匀程度（燃烧故障重要指标）"
+      pattern: "RJDCS.G2_{缩写}"
+      points:
+        - {name: "RJDCS.G2_TTXSP1",  desc: "排气分散度1"}
+        - {name: "RJDCS.G2_TTXSP2",  desc: "排气分散度2"}
+        - {name: "RJDCS.G2_TTXSP3",  desc: "排气分散度3"}
+        - {name: "RJDCS.G2_TTXSPL",  desc: "分散度允许值"}
+        - {name: "RJDCS.G2_TTXSPLB", desc: "分散度限制基准"}
+
+    emissions:
+      count: 2
+      description: "排放浓度监测"
+      pattern: "RJDCS.H2_A02_HNE10_{缩写}"
+      points:
+        - {name: "RJDCS.H2_A02_HNE10_GH002XJ01", desc: "NOx排放浓度", unit: "ppm"}
+        - {name: "RJDCS.H2_A02_HNE10_GH003XJ01", desc: "CO排放浓度",  unit: "ppm"}

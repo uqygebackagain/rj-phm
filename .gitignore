@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Data: junction to NJRJ project, not owned here
+data/
+
+# Generated test artifacts
+test_data_access.png
+
+# OS
+Thumbs.db
+.DS_Store
