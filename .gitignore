@@ -12,9 +12,13 @@ wheels/
 # Data: junction to NJRJ project, not owned here
 data/
 
+# Trained model artifacts (regenerated on demand)
+/models/
+
 # Generated test artifacts
 test_data_access.png
 
 # OS
 Thumbs.db
 .DS_Store
+nul

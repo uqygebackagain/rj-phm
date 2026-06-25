@@ -1,0 +1,38 @@
+# 各检测器默认超参数
+pca:
+  n_components: 0.95
+  ols_correction: true
+  regime_split: true
+  bootstrap_n: 999
+
+mlp:
+  hidden: [128, 64]
+  dropout: 0.2
+  batch_size: 8192
+  lr: 0.001
+  max_epochs: 200
+  patience: 10
+  feature_cols:
+    - RJDCS.G2_DWATT
+    - RJDCS.G2_AFQ
+    - RJDCS.G2_FQG
+    - RJDCS.G2_CTD
+    - RJDCS.G2_RHUM
+    - RJDCS.G2_CTIM
+
+lstm:
+  hidden_dim: 64
+  num_layers: 2
+  dropout: 0.2
+  seq_len: 60
+  horizon: 5
+  batch_size: 512
+  max_epochs: 100
+
+cnn_ae:
+  kernel_sizes: [7, 5, 3]
+  latent_dim: 16
+  dropout: 0.1
+  batch_size: 128
+  lr: 0.001
+  max_epochs: 100

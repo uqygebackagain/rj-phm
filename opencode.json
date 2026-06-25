@@ -4,6 +4,10 @@
     "njrj": {
       "path": "E:/NJRJ",
       "description": "参考 NJRJ 项目的代码结构和实现"
+    },
+    "db": {
+      "path": "E:/DB",
+      "description": "参考 DB 项目的 DCS 数据分析和代码实现"
     }
   }
 }
