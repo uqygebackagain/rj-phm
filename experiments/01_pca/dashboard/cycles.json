@@ -1,0 +1,117 @@
+{
+  "target": "2026-04",
+  "cycles": [
+    {
+      "cycle": "C01",
+      "n": 14842,
+      "t2_mean": 7.4288,
+      "spe_mean": 1.6911,
+      "t2_p95_rate": 22.0,
+      "spe_p95_rate": 71.6
+    },
+    {
+      "cycle": "C02",
+      "n": 16284,
+      "t2_mean": 1.7453,
+      "spe_mean": 1.5481,
+      "t2_p95_rate": 11.3,
+      "spe_p95_rate": 86.7
+    },
+    {
+      "cycle": "C03",
+      "n": 27201,
+      "t2_mean": 0.4641,
+      "spe_mean": 1.1222,
+      "t2_p95_rate": 2.8,
+      "spe_p95_rate": 90.4
+    },
+    {
+      "cycle": "C04",
+      "n": 9394,
+      "t2_mean": 1.2707,
+      "spe_mean": 0.9611,
+      "t2_p95_rate": 11.7,
+      "spe_p95_rate": 80.0
+    },
+    {
+      "cycle": "C05",
+      "n": 7328,
+      "t2_mean": 1.3984,
+      "spe_mean": 0.9564,
+      "t2_p95_rate": 10.4,
+      "spe_p95_rate": 66.0
+    },
+    {
+      "cycle": "C06",
+      "n": 10943,
+      "t2_mean": 1.3323,
+      "spe_mean": 0.9532,
+      "t2_p95_rate": 12.2,
+      "spe_p95_rate": 82.4
+    },
+    {
+      "cycle": "C07",
+      "n": 15936,
+      "t2_mean": 1.9765,
+      "spe_mean": 0.9461,
+      "t2_p95_rate": 12.8,
+      "spe_p95_rate": 53.7
+    },
+    {
+      "cycle": "C08",
+      "n": 19276,
+      "t2_mean": 0.957,
+      "spe_mean": 0.8272,
+      "t2_p95_rate": 8.1,
+      "spe_p95_rate": 34.6
+    },
+    {
+      "cycle": "C09",
+      "n": 14872,
+      "t2_mean": 0.7732,
+      "spe_mean": 1.1361,
+      "t2_p95_rate": 6.4,
+      "spe_p95_rate": 90.5
+    },
+    {
+      "cycle": "C10",
+      "n": 10492,
+      "t2_mean": 0.9939,
+      "spe_mean": 1.039,
+      "t2_p95_rate": 8.9,
+      "spe_p95_rate": 85.8
+    },
+    {
+      "cycle": "C11",
+      "n": 10526,
+      "t2_mean": 1.6155,
+      "spe_mean": 0.857,
+      "t2_p95_rate": 15.1,
+      "spe_p95_rate": 36.2
+    },
+    {
+      "cycle": "C12",
+      "n": 13857,
+      "t2_mean": 1.0611,
+      "spe_mean": 0.7811,
+      "t2_p95_rate": 7.7,
+      "spe_p95_rate": 27.9
+    },
+    {
+      "cycle": "C13",
+      "n": 14437,
+      "t2_mean": 0.7856,
+      "spe_mean": 0.8148,
+      "t2_p95_rate": 5.2,
+      "spe_p95_rate": 28.4
+    },
+    {
+      "cycle": "C14",
+      "n": 10436,
+      "t2_mean": 1.0474,
+      "spe_mean": 0.8242,
+      "t2_p95_rate": 8.7,
+      "spe_p95_rate": 29.7
+    }
+  ]
+}

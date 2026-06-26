@@ -67,6 +67,9 @@ class MLPDetector(BaseDetector):
         self.model: nn.Module | None = None
         self.scaler_X = StandardScaler()
         self.scaler_Y = StandardScaler()
+        self.train_history_: list[tuple[int, float, float]] = []
+        self.best_val_loss_: float | None = None
+        self.convergence_epoch_: int | None = None
 
     @classmethod
     def from_config(cls) -> "MLPDetector":
@@ -82,7 +85,7 @@ class MLPDetector(BaseDetector):
             dropout=self.dropout,
         ).to(self.device)
 
-    def fit(self, X: np.ndarray, y: np.ndarray | None = None):
+    def fit(self, X: np.ndarray, y: np.ndarray | None = None, verbose=False):
         if y is None:
             raise ValueError("MLPDetector 需要 y（目标温度矩阵）")
 
@@ -102,7 +105,9 @@ class MLPDetector(BaseDetector):
         assert self.model is not None
         criterion = nn.MSELoss()
         optimizer = torch.optim.AdamW(self.model.parameters(), lr=self.lr, weight_decay=1e-4)
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=self.max_epochs)
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer, mode="min", factor=0.5, patience=5, min_lr=1e-6
+        )
 
         train_loader = self._make_loader(Xs[idx_train], Ys[idx_train], shuffle=True)
         val_loader = self._make_loader(Xs[idx_val], Ys[idx_val], shuffle=False)
@@ -110,6 +115,8 @@ class MLPDetector(BaseDetector):
         best_val_loss = float("inf")
         patience_counter = 0
         best_state = None
+        best_epoch = 0
+        self.train_history_ = []
 
         for epoch in range(1, self.max_epochs + 1):
             self.model.train()
@@ -132,11 +139,22 @@ class MLPDetector(BaseDetector):
 
             train_loss /= len(idx_train)
             val_loss /= len(idx_val)
-            scheduler.step()
+            scheduler.step(val_loss)
+
+            self.train_history_.append((epoch, float(train_loss), float(val_loss)))
+
+            if verbose and (epoch % 10 == 0 or epoch == self.max_epochs):
+                print(
+                    f"  epoch {epoch:3d}/{self.max_epochs}  "
+                    f"train={train_loss:.6f}  val={val_loss:.6f}  "
+                    f"best={best_val_loss:.6f}  patience={patience_counter}",
+                    flush=True,
+                )
 
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
                 best_state = {k: v.cpu().clone() for k, v in self.model.state_dict().items()}
+                best_epoch = epoch
                 patience_counter = 0
             else:
                 patience_counter += 1
@@ -147,6 +165,8 @@ class MLPDetector(BaseDetector):
         assert best_state is not None, "训练未产生有效模型"
         self.model.load_state_dict(best_state)
         self.model.eval()
+        self.best_val_loss_ = float(best_val_loss)
+        self.convergence_epoch_ = best_epoch
 
         self._train_scores_ = self.anomaly_score(X, y)
         return self

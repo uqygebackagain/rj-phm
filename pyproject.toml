@@ -5,6 +5,7 @@ description = "燃气轮机PHM数据分析和健康管理研究"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "joblib>=1.5.3",
     "matplotlib>=3.11.0",
     "pandas>=3.0.3",
     "pyarrow>=24.0.0",

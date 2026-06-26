@@ -9,5 +9,8 @@
       "path": "E:/DB",
       "description": "参考 DB 项目的 DCS 数据分析和代码实现"
     }
+  },
+  "experimental": {
+    "tool_timeout": false
   }
 }

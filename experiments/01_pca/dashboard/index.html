@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCA 检测器仪表盘</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117; --card: #1a1d29; --border: #2a2d3a;
+    --text: #e4e6eb; --dim: #8b8fa3; --accent: #4f8cff;
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { color: var(--dim); font-size: 0.85rem; margin-bottom: 20px; }
+  .grid { display: grid; gap: 16px; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .card-title { font-size: 0.8rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-size: 1.8rem; font-weight: 700; }
+  .stat-sub { font-size: 0.75rem; color: var(--dim); margin-top: 2px; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .chart-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 12px; }
+  .chart { width: 100%; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+  .tag-green { background: rgba(34,197,94,0.15); color: var(--green); }
+  .tag-red { background: rgba(239,68,68,0.15); color: var(--red); }
+  .tag-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { text-align: left; color: var(--dim); font-weight: 500; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 6px; border-bottom: 1px solid var(--border); }
+  tr:hover { background: rgba(79,140,255,0.05); }
+  .loading { text-align: center; color: var(--dim); padding: 40px; font-size: 0.9rem; }
+  .error { text-align: center; color: var(--red); padding: 40px; }
+  @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>PCA 检测器仪表盘</h1>
+<p class="subtitle" id="subtitle">加载中...</p>
+
+<div id="main-content" class="loading">正在加载数据...</div>
+
+<script src="summary.js"></script>
+<script src="heatmap.js"></script>
+<script src="cycles.js"></script>
+<script src="sensor_cycle_heatmap.js"></script>
+<script>
+const COLORS = ['#4f8cff','#22c55e','#f59e0b','#ef4444','#a78bfa','#f472b6'];
+const INFERNO = ['#000003','#130a34','#390962','#5f126e','#85206a','#a92e5e','#cb4049','#e65c2e','#f78310','#fbae12','#f4db4b','#fcfea4'];
+const AXIS = { axisLine: { lineStyle: { color: '#2a2d3a' } }, axisLabel: { color: '#8b8fa3' }, splitLine: { lineStyle: { color: '#1f2233' } } };
+
+function renderSummary(data) {
+  document.getElementById('subtitle').textContent = `GE 9FA 燃气轮机 #2 · 测试月: ${data.target} · 全年模型 (2025)`;
+
+  const el = document.getElementById('summary-cards');
+  const s = data.strategies;
+  if (!s.length) { el.innerHTML = '<p style="color:#8b8fa3">无策略数据</p>'; return; }
+
+  const full = s.find(x => x.strategy === '长期趋势') || s[0];
+
+  const cards = [
+    { label: '测试数据', value: full.n_test.toLocaleString() + ' 行', sub: 'S5 负荷调整段', color: '#4f8cff' },
+    { label: 'SPE 均值', value: full.spe_mean.toFixed(4), sub: `P95阈值: ${full.thresholds.spe_p95}`, color: full.spe_p95_rate > 30 ? '#ef4444' : '#22c55e' },
+    { label: 'SPE 超 P95', value: full.spe_p95_rate + '%', sub: `超 P99: ${full.spe_p99_rate}%`, color: full.spe_p95_rate > 30 ? '#ef4444' : '#22c55e' },
+    { label: '策略数', value: s.length + ' / 3', sub: s.map(x => x.strategy).join(', '), color: '#a78bfa' },
+    { label: 'T² 均值', value: full.t2_mean.toFixed(2), sub: `P95阈值: ${full.thresholds.t2_p95}`, color: '#4f8cff' },
+    { label: 'T² 超 P95', value: full.t2_p95_rate + '%', sub: `超 P99: ${full.t2_p99_rate}%`, color: full.t2_p95_rate > 15 ? '#f59e0b' : '#22c55e' },
+  ];
+
+  el.innerHTML = cards.map(c => `
+    <div class="card">
+      <div class="card-title">${c.label}</div>
+      <div class="stat-value" style="color:${c.color}">${c.value}</div>
+      <div class="stat-sub">${c.sub}</div>
+    </div>
+  `).join('');
+}
+
+function renderStrategyChart(data) {
+  const el = document.getElementById('chart-strategy');
+  if (!el) return;
+  const chart = echarts.init(el, 'dark');
+  const s = data.strategies;
+  if (!s.length) return;
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { data: ['SPE>P95', 'SPE>P99', 'T²>P95'], textStyle: { color: '#8b8fa3' }, top: 0 },
+    grid: { left: 50, right: 20, bottom: 60, top: 40 },
+    xAxis: { type: 'category', data: s.map(x => x.strategy), ...AXIS, axisLabel: { ...AXIS.axisLabel, rotate: 15 } },
+    yAxis: { type: 'value', name: '超限率 (%)', ...AXIS },
+    series: [
+      { name: 'SPE>P95', type: 'bar', data: s.map(x => x.spe_p95_rate), itemStyle: { color: COLORS[0] } },
+      { name: 'SPE>P99', type: 'bar', data: s.map(x => x.spe_p99_rate), itemStyle: { color: COLORS[1] } },
+      { name: 'T²>P95', type: 'bar', data: s.map(x => x.t2_p95_rate), itemStyle: { color: COLORS[2] } },
+    ]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+function renderSensorChart(data) {
+  const el = document.getElementById('chart-sensors');
+  if (!el) return;
+  const chart = echarts.init(el, 'dark');
+  const s = data.sensors_top20.slice(0, 10);
+  if (!s.length) return;
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => {
+      const item = s.find(x => x.name === p[0].name) || {};
+      return (item.full_name || p[0].name) + '<br>贡献: ' + p[0].value + '%';
+    }},
+    grid: { left: 60, right: 50, bottom: 30, top: 10 },
+    xAxis: { type: 'value', name: '贡献占比 (%)', ...AXIS, nameLocation: 'center', nameGap: 20 },
+    yAxis: { type: 'category', data: s.map(x => x.display_name || x.name).reverse(), ...AXIS },
+    series: [{
+      type: 'bar',
+      data: s.map(x => x.contribution_pct).reverse(),
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+          { offset: 0, color: '#4f8cff' },
+          { offset: 1, color: '#a78bfa' }
+        ])
+      },
+      label: { show: true, position: 'right', color: '#8b8fa3', fontSize: 11, formatter: '{c}%' }
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+function renderHeatmap(data) {
+  const el = document.getElementById('chart-heatmap');
+  if (!el) return;
+  const chart = echarts.init(el, 'dark');
+  if (!data.train_months.length) return;
+
+  // Y轴反转：1月在上，12月在下
+  const trainMonths = [...data.train_months].reverse();
+  const n = data.train_months.length;
+
+  const forwardData = []; // 前向预测（test >= train）
+  const backwardData = []; // 回测（test < train）
+  data.p95.forEach((row, i) => {
+    const trainIdx = n - 1 - i;
+    row.forEach((val, j) => {
+      if (val === null) return;
+      const item = { value: [j, trainIdx, val] };
+      if (j >= i) {
+        forwardData.push(item);
+      } else {
+        backwardData.push({ ...item, itemStyle: { opacity: 0.25 } });
+      }
+    });
+  });
+
+  const allVals = data.p95.flat().filter(v => v !== null);
+  const maxVal = allVals.length > 0 ? Math.max(...allVals) : 1;
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      formatter: p => {
+        const ti = n - 1 - p.value[1];
+        return `训练: ${data.train_months[ti]}<br>测试: ${data.test_months[p.value[0]]}月<br>SPE>P95: <b>${p.value[2]}%</b>`;
+      }
+    },
+    grid: { left: 90, right: 60, bottom: 40, top: 10 },
+    xAxis: { type: 'category', data: data.test_months, ...AXIS, name: '测试月' },
+    yAxis: { type: 'category', data: trainMonths, inverse: false, ...AXIS, name: '训练月' },
+    visualMap: {
+      min: 0, max: maxVal, calculable: true, orient: 'vertical', right: 0, top: 'center',
+      inRange: { color: INFERNO },
+      textStyle: { color: '#8b8fa3' },
+      text: ['高', '低']
+    },
+    series: [
+      {
+        name: '前向预测',
+        type: 'heatmap',
+        data: forwardData,
+        label: { show: true, color: '#e4e6eb', fontSize: 10, formatter: p => p.value[2] > 0 ? p.value[2] : '' },
+        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } }
+      },
+      {
+        name: '回测',
+        type: 'heatmap',
+        data: backwardData,
+        label: { show: true, color: '#555', fontSize: 10, formatter: p => p.value[2] > 0 ? p.value[2] : '' },
+        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } }
+      }
+    ]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+function renderCyclesChart(data) {
+  const el = document.getElementById('chart-cycles');
+  if (!el) return;
+  const chart = echarts.init(el, 'dark');
+  const c = data.cycles;
+  if (!c.length) return;
+
+  const names = c.map(x => x.cycle);
+  const speRates = c.map(x => x.spe_p95_rate);
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: p => {
+        const d = c[p[0].dataIndex];
+        return `${d.cycle}<br>行数: ${d.n.toLocaleString()}<br>SPE 均值: ${d.spe_mean}<br>SPE>P95: <b>${d.spe_p95_rate}%</b><br>T²>P95: ${d.t2_p95_rate}%`;
+      }
+    },
+    grid: { left: 50, right: 20, bottom: 40, top: 30 },
+    xAxis: { type: 'category', data: names, ...AXIS },
+    yAxis: { type: 'value', name: 'SPE>P95 (%)', ...AXIS },
+    series: [{
+      type: 'bar',
+      data: speRates.map((v, i) => ({
+        value: v,
+        itemStyle: { color: v > 10 ? '#ef4444' : v > 5 ? '#f59e0b' : '#22c55e' }
+      })),
+      markLine: { data: [{ yAxis: 10, label: { formatter: '告警线 10%', color: '#ef4444' }, lineStyle: { color: '#ef4444', type: 'dashed' } }], symbol: 'none' }
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+function renderSensorCycleHeatmap(data) {
+  const el = document.getElementById('chart-sensor-cycle');
+  if (!el) return;
+  const chart = echarts.init(el, 'dark');
+  if (!data.cycles.length || !data.sensors.length) return;
+
+  const hmData = [];
+  const nSensors = data.sensors.length;
+  data.contributions.forEach((row, i) => {
+    row.forEach((val, j) => {
+      if (val !== null && val > 0) {
+        hmData.push([i, nSensors - 1 - j, val]);
+      }
+    });
+  });
+
+  const maxVal = Math.max(...data.contributions.flat().filter(v => v !== null), 50);
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      formatter: p => {
+        const cycle = data.cycles[p.value[0]];
+        const sensor = data.sensors[nSensors - 1 - p.value[1]];
+        return `循环: ${cycle}<br>热电偶: ${sensor}<br>贡献度: <b>${p.value[2]}%</b>`;
+      }
+    },
+    grid: { left: 50, right: 40, bottom: 40, top: 30 },
+    xAxis: { type: 'category', data: data.cycles, ...AXIS, name: '循环' },
+    yAxis: { type: 'category', data: [...data.sensors].reverse(), ...AXIS, name: '热电偶' },
+    visualMap: {
+      min: 0, max: Math.min(maxVal, 12), calculable: true, orient: 'vertical', right: 0, top: 'center',
+      inRange: { color: INFERNO },
+      textStyle: { color: '#8b8fa3' },
+      text: ['高', '低']
+    },
+    series: [{
+      type: 'heatmap',
+      data: hmData,
+      label: { show: true, color: '#e4e6eb', fontSize: 9, formatter: p => p.value[2] >= 1 ? p.value[2].toFixed(1) : '' },
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } }
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+function renderStrategyTable(data) {
+  const el = document.getElementById('table-strategy');
+  if (!el) return;
+  const s = data.strategies;
+  if (!s.length) { el.innerHTML = '<p style="color:#8b8fa3">无数据</p>'; return; }
+
+  const rows = s.map(r => `
+    <tr>
+      <td><b>${r.strategy}</b></td>
+      <td>${r.model_id}</td>
+      <td>${r.n_test.toLocaleString()}</td>
+      <td>${r.t2_mean}</td>
+      <td>${r.spe_mean}</td>
+      <td>${r.t2_p95_rate}%</td>
+      <td><span class="tag ${r.spe_p95_rate > 30 ? 'tag-red' : r.spe_p95_rate > 10 ? 'tag-amber' : 'tag-green'}">${r.spe_p95_rate}%</span></td>
+      <td><span class="tag ${r.spe_p99_rate > 15 ? 'tag-red' : 'tag-amber'}">${r.spe_p99_rate}%</span></td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <thead><tr>
+      <th>策略</th><th>模型</th><th>数据量</th><th>T²均值</th><th>SPE均值</th>
+      <th>T²>P95</th><th>SPE>P95</th><th>SPE>P99</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  `;
+}
+
+function init() {
+  try {
+    if (typeof SUMMARY_DATA === 'undefined' || typeof HEATMAP_DATA === 'undefined' || typeof CYCLES_DATA === 'undefined' || typeof SENSOR_CYCLE_HEATMAP_DATA === 'undefined') {
+      throw new Error('数据文件未加载');
+    }
+
+    const summary = SUMMARY_DATA;
+    const heatmap = HEATMAP_DATA;
+    const cycles = CYCLES_DATA;
+    const sensorCycleHeatmap = SENSOR_CYCLE_HEATMAP_DATA;
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="grid grid-3" id="summary-cards"></div>
+      <div class="grid grid-2" style="margin-top:16px;">
+        <div class="chart-card">
+          <div class="chart-title">策略对比 — SPE 超限率</div>
+          <div id="chart-strategy" class="chart" style="height:320px;"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">排气热电偶 SPE 贡献 TOP 10</div>
+          <div id="chart-sensors" class="chart" style="height:320px;"></div>
+        </div>
+      </div>
+      <div class="grid grid-2" style="margin-top:16px;">
+        <div class="chart-card">
+          <div class="chart-title">滚动月训练 → 测试 SPE 超 P95 率 (%)<span style="font-size:0.7rem;color:#8b8fa3;font-weight:400;margin-left:8px;">灰色 = 回测（未来→过去），非前向预测</span></div>
+          <div id="chart-heatmap" class="chart" style="height:400px;"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">逐循环告警 — ${summary.target}</div>
+          <div id="chart-cycles" class="chart" style="height:400px;"></div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-top:16px;">
+        <div class="chart-title">单循环热电偶贡献热力图 — ${summary.target}</div>
+        <div id="chart-sensor-cycle" class="chart" style="height:500px;"></div>
+      </div>
+      <div class="chart-card" style="margin-top:16px;">
+        <div class="chart-title">策略对比详情</div>
+        <table id="table-strategy"></table>
+      </div>
+    `;
+
+    renderSummary(summary);
+    renderStrategyChart(summary);
+    renderSensorChart(summary);
+    renderHeatmap(heatmap);
+    renderCyclesChart(cycles);
+    renderSensorCycleHeatmap(sensorCycleHeatmap);
+    renderStrategyTable(summary);
+
+  } catch (err) {
+    document.getElementById('main-content').innerHTML = `
+      <div class="error">
+        <p>加载数据失败</p>
+        <p style="font-size:0.8rem;margin-top:8px;color:#8b8fa3">${err.message}</p>
+        <p style="font-size:0.8rem;margin-top:8px;color:#8b8fa3">请先运行: uv run experiments/01_pca/export_dashboard.py 生成数据文件</p>
+      </div>
+    `;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
