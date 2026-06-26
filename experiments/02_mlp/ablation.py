@@ -23,7 +23,11 @@ import pandas as pd
 import torch
 import yaml
 
-torch.set_num_threads(4)
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"设备: {device}" + (f" ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else ""))
+
+if device.type == "cpu":
+    torch.set_num_threads(4)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
@@ -171,6 +175,7 @@ def run_trial(X, y, feature_cols_full, arch_config, seed, max_epochs=100):
         random_seed=seed,
         max_epochs=max_epochs,
         patience=10,
+        device=device,
     )
     t0 = time.time()
     detector.fit(Xi, y, verbose=True)
